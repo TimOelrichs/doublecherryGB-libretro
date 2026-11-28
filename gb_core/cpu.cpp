@@ -1056,7 +1056,7 @@ void cpu::exec(int clocks)
 		}
 
 		if (div_clock&0x100){
-			ref_gb->get_regs()->DIV-=div_clock>>8;
+			ref_gb->get_regs()->DIV+=div_clock>>8;
 			div_clock&=0xff;
 		}
 
