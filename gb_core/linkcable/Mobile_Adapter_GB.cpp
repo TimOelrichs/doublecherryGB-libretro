@@ -399,12 +399,10 @@ void Mobile_Adapter_GB::setupCallbacks()
         auto* self = static_cast<Mobile_Adapter_GB*>(u);
         if (!self || !self->connected_gb) return true;
 
-        uint64_t current_cycles = self->connected_gb->get_cpu()->get_clock();
-        uint64_t latched_cycles = self->m_time_micros_latches[t];
-
-        if (current_cycles < latched_cycles) return true;
-
-        uint64_t elapsed_cycles = current_cycles - latched_cycles;
+        // Subtract modulo the CPU's 32-bit clock so wrapping does not expire the timer.
+        const uint32_t current_cycles = self->connected_gb->get_cpu()->get_clock();
+        const uint32_t latched_cycles = self->m_time_micros_latches[t];
+        const uint32_t elapsed_cycles = current_cycles - latched_cycles;
         uint64_t ticks_per_ms = self->m_is_double_speed ? GBC_TICKS_PER_MS_DOUBLE : GBC_TICKS_PER_MS_NORMAL;
         return elapsed_cycles > ((uint64_t)ms * ticks_per_ms);
     });
