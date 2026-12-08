@@ -497,12 +497,12 @@ static inline void gb_hq_process(
 void dmy_renderer::refresh() {
    // ----------------------------------------------------------------
    // Audio sample count for this frame is now error-diffused so the
-   // long-run output rate matches AUDIO_SAMPLE_RATE exactly. The two
-   // GBs in dual-GB mode pick the same count (computed by gb0).
+   // long-run output rate matches AUDIO_SAMPLE_RATE exactly. All
+   // active GBs in multi-GB mode pick the same count (computed by gb0).
    // ----------------------------------------------------------------
    static uint64_t s_audio_accum_cycles = 0;
    static int      s_samples_this_frame = 0;
-   if (which_gb == 0 )
+   if (which_gb == 0)
    {
       s_audio_accum_cycles += (uint64_t)AUDIO_SAMPLE_RATE * GB_CLOCKS_PER_FRAME;
       uint64_t n = s_audio_accum_cycles / GB_CLOCKS_PER_SECOND;
@@ -512,61 +512,67 @@ void dmy_renderer::refresh() {
    }
    const int samples = s_samples_this_frame;
 
-   static int16_t stream[AUDIO_MAX_SAMPLES_PER_FRAME * 2];
-
-   if (emulated_gbs == 2)
+   constexpr int MAX_GAMEBOYS = 16;
+   if (emulated_gbs <= 0 || emulated_gbs > MAX_GAMEBOYS || which_gb < 0 || which_gb >= emulated_gbs)
    {
-      // if dual gb mode
-      if (audio_mix_mode > 0)
-      {
-         // mix down to one per channel (dual mono)
-         int16_t tmp_stream[AUDIO_MAX_SAMPLES_PER_FRAME * 2];
-         this->snd_render->render(tmp_stream, samples);
-         for(int i = 0; i < samples; ++i)
-         {
-            int l = tmp_stream[(i*2)+0], r = tmp_stream[(i*2)+1];
-            stream[(i*2)+which_gb] = int16_t( (l+r) / 2 );
-         }
-      }
-      else if (audio_2p_mode == which_gb)
-      {
-         // only play gb 0 or 1
-         this->snd_render->render(stream, samples);
-      }
-      else
-      {
-         // The other GB's APU still has to drain its write queue and
-         // advance its `bef_clock` baseline, otherwise that state goes
-         // stale and corrupts later renders. Render into a scratch
-         // buffer that we throw away.
-         int16_t scratch[AUDIO_MAX_SAMPLES_PER_FRAME * 2];
-         this->snd_render->render(scratch, samples);
-      }
+      return;
+   }
 
-      if (which_gb == 1)
+   // Akkumulator in int32_t verhindert Überläufe beim Summieren mehrerer GBs
+   static int32_t accum_stream[AUDIO_MAX_SAMPLES_PER_FRAME * 2] = {0};
+   static int16_t out_stream[AUDIO_MAX_SAMPLES_PER_FRAME * 2]   = {0};
+
+   if (which_gb == 0)
+   {
+      memset(accum_stream, 0, samples * 2 * sizeof(int32_t));
+   }
+
+   int16_t tmp_stream[AUDIO_MAX_SAMPLES_PER_FRAME * 2];
+   this->snd_render->render(tmp_stream, samples);
+
+   if (emulated_gbs == 1)
+   {
+      for (int i = 0; i < samples * 2; ++i)
       {
-
-         if (dcgb_audio_filter_enabled) {
-            apply_audio_effects(stream, samples);
-         }
-
-         // only do audio callback after both gb's are rendered.
-         audio_batch_cb(stream, samples);
-         memset(stream, 0, samples * 2 * sizeof(int16_t));
+         accum_stream[i] = tmp_stream[i];
       }
    }
-   else
+   else if (audio_mix_mode > 0)
    {
-      this->snd_render->render(stream, samples);
+      // Dual-/Multi-Channel-Panning über Stereo (L/R), ohne Array-Grenzen zu sprengen
+      const int ch = which_gb % 2;
+      for (int i = 0; i < samples; ++i)
+      {
+         int32_t mono = ((int32_t)tmp_stream[(i * 2) + 0] + (int32_t)tmp_stream[(i * 2) + 1]) / 2;
+         accum_stream[(i * 2) + ch] += mono;
+      }
+   }
+   else if (audio_2p_mode == which_gb)
+   {
+      // Nur den ausgewählten Game Boy (0..emulated_gbs-1) ausgeben;
+      // alle anderen wurden oben bereits gerendert, um APU-Queues/Clocks aktuell zu halten.
+      for (int i = 0; i < samples * 2; ++i)
+      {
+         accum_stream[i] += tmp_stream[i];
+      }
+   }
 
-      // --- EFFEKTE FÜR SINGLE-GB HIER ANWENDEN ---
+   if (which_gb == emulated_gbs - 1)
+   {
+      for (int i = 0; i < samples * 2; ++i)
+      {
+         int32_t s = accum_stream[i];
+         if (s > INT16_MAX) s = INT16_MAX;
+         if (s < INT16_MIN) s = INT16_MIN;
+         out_stream[i] = (int16_t)s;
+      }
+
       if (dcgb_audio_filter_enabled) {
-         apply_audio_effects(stream, samples);
+         apply_audio_effects(out_stream, samples);
       }
 
-      audio_batch_cb(stream, samples);
+      audio_batch_cb(out_stream, samples);
    }
-
 }
 
 
