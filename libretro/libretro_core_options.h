@@ -373,7 +373,7 @@ static struct retro_core_option_v2_definition core_options_us[] = {
         "dcgb_audio_filter",
         "Audio Filter",
         NULL,
-        "Enables an experimental low-pass/audio smoothing filter.",
+        "Enables experimental audio filter.",
         NULL,
         "Audio",
         {
@@ -383,7 +383,179 @@ static struct retro_core_option_v2_definition core_options_us[] = {
         },
         "1",
     },
+    // 1. Highpass (DC-Blocker) - Stärke / Multiplikator
+  {
+      "dcgb_audio_highpass_mult",
+      "Audio Highpass Filter Strength",
+      NULL,
+      "Adjusts the cutoff/feedback multiplier for DC removal.",
+      NULL,
+      "Audio",
+      {
+            {"0.0", "Off (0.0)"},
+            {"0.5", "Light (0.5)"},
+            {"0.8", "Medium (0.8)"},
+            {"0.95", "Standard (0.95)"},
+            {"0.99", "Strong (0.99)"},
+            { NULL, NULL }
+      },
+      "0.95"
+  },
 
+  // 2. Lowpass (DAC Smoothing) - Dämpfungs-Multiplikator
+{
+    "dcgb_audio_lowpass_mult",
+    "Audio Lowpass Smoothing Factor",
+    NULL,
+    "Adjusts how aggressively high frequencies are smoothed out.",
+    NULL,
+    "Audio",
+    {
+            {"0.0", "Off (0.0 - Raw)"},
+            {"0.1", "Ultra Subtle (0.1)"},
+            {"0.2", "Very Light (0.2)"},
+            {"0.3", "Light (0.3)"},
+            {"0.4", "Soft (0.4)"},
+            {"0.5", "Balanced (0.5)"},
+            {"0.6", "Warm (0.6)"},
+            {"0.7", "Mellow (0.7)"},
+            {"0.8", "Dark (0.8)"},
+            {"0.9", "Very Soft / Muffled (0.9)"},
+            { NULL, NULL }
+    },
+    "0.4" // Ein kleiner Hauch von Glättung als idealer Standardwert
+},
+
+  // 3. Softclip / Limiter - Schwellenwert / Aggressivität
+  {
+      "dcgb_audio_softclip_mult",
+      "Audio Softclip Threshold",
+      NULL,
+      "Adjusts clipping saturation and limit threshold.",
+      NULL,
+      "Audio",
+      {
+            {"0", "Off"},
+            {"1", "Light"},
+            {"2", "Medium"},
+            {"3", "Heavy"},
+            { NULL, NULL }
+      },
+      "1"
+  },
+{
+    "dcgb_audio_reverb_mix",
+    "Audio Reverb / Hall Effect",
+    NULL,
+    "Adds an adjustable room reverberation/echo effect.",
+    NULL,
+    "Audio",
+    {
+            {"0.0", "Off (0.0)"},
+            {"0.1", "Ultra Subtle (10%)"},
+            {"0.2", "Subtle Room (20%)"},
+            {"0.3", "Small Room (30%)"},
+            {"0.4", "Medium Room (40%)"},
+            {"0.5", "Medium / Cave (50%)"},
+            {"0.6", "Large Hall (60%)"},
+            {"0.7", "Spacious (70%)"},
+            {"0.8", "Cathedral (80%)"},
+            {"0.9", "Massive Echo (90%)"},
+            {"1.0", "Maximum Wet (100%)"},
+            { NULL, NULL }
+    },
+    "0.0"
+},
+{
+    "dcgb_audio_crossfeed",
+    "Audio Stereo Crossfeed (Headphone Mode)",
+    NULL,
+    "Blends left and right channels slightly to reduce ear fatigue on headphones.",
+    NULL,
+    "Audio",
+    {
+            {"0", "Off"},
+            {"1", "Light"},
+            {"2", "Medium"},
+            {"3", "Strong"},
+            { NULL, NULL }
+    },
+    "light"
+},
+{
+    "dcgb_audio_compressor",
+    "Audio Dynamic Range Compressor",
+    NULL,
+    "Evens out loud peaks and boosts quiet parts for a balanced sound.",
+    NULL,
+    "Audio",
+    {
+            {"0.0", "Off (0.0)"},
+            {"0.3", "Light (Subtle)"},
+            {"0.6", "Medium (Balanced)"},
+            {"1.0", "Heavy (Punchy)"},
+            { NULL, NULL }
+    },
+    "0.0"
+},
+{
+    "dcgb_audio_bass_boost",
+    "Audio Bass Boost",
+    NULL,
+    "Enhances low-end frequencies and Wave Channel warmth.",
+    NULL,
+    "Audio",
+    {
+            {"0.0", "Off (0.0)"},
+            {"0.1", "Ultra Subtle (10%)"},
+            {"0.2", "Subtle (20%)"},
+            {"0.3", "Light (30%)"},
+            {"0.4", "Balanced (40%)"},
+            {"0.5", "Warm (50%)"},
+            {"0.6", "Punchy (60%)"},
+            {"0.7", "Rich (70%)"},
+            {"0.8", "Deep (80%)"},
+            {"0.9", "Heavy (90%)"},
+            {"1.0", "Massive (100%)"},
+            { NULL, NULL }
+    },
+    "0.0"
+},
+{
+    "dcgb_audio_bitcrusher",
+    "Audio Bitcrusher / Lo-Fi Grit",
+    NULL,
+    "Reduces bit depth for a gritty, crunchy lo-fi texture.",
+    NULL,
+    "Audio",
+    {
+            {"0.0", "Off (16-bit Pristine)"},
+            {"0.25", "Subtle (12-bit Warmth)"},
+            {"0.5", "Medium (8-bit Retro)"},
+            {"0.75", "Heavy (6-bit Grit)"},
+            {"1.0", "Extreme (4-bit Lo-Fi)"},
+            { NULL, NULL }
+    },
+    "0.0"
+},
+{
+    "dcgb_audio_chorus",
+    "Audio Chorus / Pseudostereo Widener",
+    NULL,
+    "Adds a modulated delay for a wide, lush, shimmering stereo effect.",
+    NULL,
+    "Audio",
+    {
+            {"0.0", "Off (0.0)"},
+            {"0.2", "Subtle (20%)"},
+            {"0.4", "Balanced (40%)"},
+            {"0.6", "Lush (60%)"},
+            {"0.8", "Wide (80%)"},
+            {"1.0", "Maximum (100%)"},
+            { NULL, NULL }
+    },
+    "0.0"
+},
     //******************** INPUT OPTIONS *********************************
     {
         "dcgb_input_polling_rate",
@@ -630,6 +802,21 @@ static struct retro_core_option_v2_definition core_options_us[] = {
         },
         "all players",
     },
+{
+    "dcgb_2player_audio_output_mix",
+    "Multiplayer Audio Focus",
+    NULL,
+    "Mixes local 2-Player Audio Outputs to Stero",
+    NULL,
+    "Multiplayer",
+{
+                    {"0", "Off"},
+                    {"1", "Player 1: Left Speaker, Player 2: Right Speaker"},
+                    {"2", "Player 2: Left Speaker, Player 1: Right Speaker"},
+                    { NULL, NULL }
+},
+"0"
+},
     {
         "dcgb_audio_output",
         "Multiplayer Audio Focus",

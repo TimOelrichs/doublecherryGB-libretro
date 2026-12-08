@@ -31,10 +31,13 @@
 #include "../gb_core/gb.h"
 #include "DoubleCherryEngine/libretro.h"
 #include "../Filter/Video/VideoFilter.hpp"
+#include "./Filter/Audio/AudioFilterChain.h"
 #include "gbc_lut_accurate.h"
 #include "DoubleCherryEngine/libretro.h"
 #include "../extern/libretro-common/include/time/rtime.h"
 #include <ctime>
+
+
 
 extern std::vector<gb* > v_gb;
 extern int emulated_gbs;
@@ -53,7 +56,10 @@ extern int gbc_rgbSubpixel_upscale_factor;
 extern int gb_dotMarix_upscale_factor;
 extern bool gbc_lcd_blur_effect_enabled;
 extern bool useDmgGhosting;
-extern bool dcgb_audio_filter_enabled;
+
+extern uint8_t audio_mix_mode;
+
+gb_audio_state gb_audio;
 
 extern retro_log_printf_t log_cb;
 extern retro_video_refresh_t video_cb;
@@ -69,8 +75,15 @@ extern bool gblink_enable;
 extern bool rgb565_mode;
 extern int audio_2p_mode;
 
+extern uint8_t audio_mix_mode;
+extern bool dcgb_audio_highpass_enabled;
+extern bool dcgb_audio_lowpass_enabled;
+extern bool dcgb_audio_softclip_enabled;
+
+extern int sample_rate;
+
 #define MSG_FRAMES 60
-#define SAMPLES_PER_FRAME (44100/60)
+#define SAMPLES_PER_FRAME (sample_rate/60)
 
 extern bool _screen_vertical;
 extern bool _screen_4p_split; 
@@ -158,87 +171,6 @@ void dmy_renderer::generateGradient() {
 
 extern bool useGbcLCDforDmG;
 
-static void rotate_framebuffer_180(
-    const uint8_t* src,
-    uint8_t* dst,
-    int width,
-    int height,
-    int pitch,
-    int bytes_per_pixel
-)
-{
-    for (int y = 0; y < height; y++)
-    {
-        const uint8_t* src_row = src + y * pitch;
-        uint8_t* dst_row = dst + (height - 1 - y) * pitch;
-
-        for (int x = 0; x < width; x++)
-        {
-            const uint8_t* sp = src_row + x * bytes_per_pixel;
-            uint8_t* dp = dst_row + (width - 1 - x) * bytes_per_pixel;
-
-            for (int b = 0; b < bytes_per_pixel; b++)
-                dp[b] = sp[b];
-        }
-    }
-}
-static void rotate_framebuffer_90(
-    const uint8_t* src,
-    uint8_t* dst,
-    int width,
-    int height,
-    int src_pitch,
-    int dst_pitch,
-    int bytes_per_pixel
-)
-{
-    for (int y = 0; y < height; y++)
-    {
-        const uint8_t* src_row = src + y * src_pitch;
-
-        for (int x = 0; x < width; x++)
-        {
-            const uint8_t* sp = src_row + x * bytes_per_pixel;
-
-            int dx = x;
-            int dy = height - 1 - y;
-
-            uint8_t* dp = dst + dx * dst_pitch + dy * bytes_per_pixel;
-
-            for (int b = 0; b < bytes_per_pixel; b++)
-                dp[b] = sp[b];
-        }
-    }
-}
-
-static void rotate_framebuffer_270(
-    const uint8_t* src,
-    uint8_t* dst,
-    int width,
-    int height,
-    int src_pitch,
-    int dst_pitch,
-    int bytes_per_pixel
-)
-{
-    for (int y = 0; y < height; y++)
-    {
-        const uint8_t* src_row = src + y * src_pitch;
-
-        for (int x = 0; x < width; x++)
-        {
-            const uint8_t* sp = src_row + x * bytes_per_pixel;
-
-            int dx = y;
-            int dy = width - 1 - x;
-
-            uint8_t* dp = dst + dy * dst_pitch + dx * bytes_per_pixel;
-
-            for (int b = 0; b < bytes_per_pixel; b++)
-                dp[b] = sp[b];
-        }
-    }
-}
 
 
 static inline void temperature_tint(double temperature, double* r, double* g, double* b)
@@ -262,6 +194,11 @@ static inline void temperature_tint(double temperature, double* r, double* g, do
 }
 
 void  generateGradient();
+
+
+
+
+
 
 dmy_renderer::dmy_renderer(int which)
 {
@@ -503,27 +440,12 @@ word dmy_renderer::unmap_color(word gb_col)
 #endif
 }
 
-static inline void gb_filter_sample(
-    int16_t& l,
-    int16_t& r,
-    const gb_audio_profile& p
-)
-{
-    // --- Highpass (DC removal) ---
-    gb_audio.l_hp = l - gb_audio.l_prev + p.hp * gb_audio.l_hp;
-    gb_audio.r_hp = r - gb_audio.r_prev + p.hp * gb_audio.r_hp;
 
-    gb_audio.l_prev = l;
-    gb_audio.r_prev = r;
 
-    // --- Lowpass (GB DAC) ---
-    gb_audio.l_lp += p.lp * (gb_audio.l_hp - gb_audio.l_lp);
-    gb_audio.r_lp += p.lp * (gb_audio.r_hp - gb_audio.r_lp);
 
-    // --- Softclip ---
-    l = gb_softclip(gb_audio.l_lp, p.clip);
-    r = gb_softclip(gb_audio.r_lp, p.clip);
-}
+
+
+
 
 static inline void gb_hq_process(
     const int16_t* in,
@@ -561,7 +483,7 @@ static inline void gb_hq_process(
         int16_t sr = (int16_t)r;
 
         // --- GB DAC Filter ---
-        gb_filter_sample(sl, sr, profile);
+        //gb_filter_sample(sl, sr, profile);
 
         out[i*2 + 0] = sl;
         out[i*2 + 1] = sr;
@@ -569,6 +491,86 @@ static inline void gb_hq_process(
 }
 
 
+
+
+
+void dmy_renderer::refresh() {
+   // ----------------------------------------------------------------
+   // Audio sample count for this frame is now error-diffused so the
+   // long-run output rate matches AUDIO_SAMPLE_RATE exactly. The two
+   // GBs in dual-GB mode pick the same count (computed by gb0).
+   // ----------------------------------------------------------------
+   static uint64_t s_audio_accum_cycles = 0;
+   static int      s_samples_this_frame = 0;
+   if (which_gb == 0 )
+   {
+      s_audio_accum_cycles += (uint64_t)AUDIO_SAMPLE_RATE * GB_CLOCKS_PER_FRAME;
+      uint64_t n = s_audio_accum_cycles / GB_CLOCKS_PER_SECOND;
+      s_audio_accum_cycles -= n * GB_CLOCKS_PER_SECOND;
+      if (n > AUDIO_MAX_SAMPLES_PER_FRAME) n = AUDIO_MAX_SAMPLES_PER_FRAME;
+      s_samples_this_frame = (int)n;
+   }
+   const int samples = s_samples_this_frame;
+
+   static int16_t stream[AUDIO_MAX_SAMPLES_PER_FRAME * 2];
+
+   if (emulated_gbs == 2)
+   {
+      // if dual gb mode
+      if (audio_mix_mode > 0)
+      {
+         // mix down to one per channel (dual mono)
+         int16_t tmp_stream[AUDIO_MAX_SAMPLES_PER_FRAME * 2];
+         this->snd_render->render(tmp_stream, samples);
+         for(int i = 0; i < samples; ++i)
+         {
+            int l = tmp_stream[(i*2)+0], r = tmp_stream[(i*2)+1];
+            stream[(i*2)+which_gb] = int16_t( (l+r) / 2 );
+         }
+      }
+      else if (audio_2p_mode == which_gb)
+      {
+         // only play gb 0 or 1
+         this->snd_render->render(stream, samples);
+      }
+      else
+      {
+         // The other GB's APU still has to drain its write queue and
+         // advance its `bef_clock` baseline, otherwise that state goes
+         // stale and corrupts later renders. Render into a scratch
+         // buffer that we throw away.
+         int16_t scratch[AUDIO_MAX_SAMPLES_PER_FRAME * 2];
+         this->snd_render->render(scratch, samples);
+      }
+
+      if (which_gb == 1)
+      {
+
+         if (dcgb_audio_filter_enabled) {
+            apply_audio_effects(stream, samples);
+         }
+
+         // only do audio callback after both gb's are rendered.
+         audio_batch_cb(stream, samples);
+         memset(stream, 0, samples * 2 * sizeof(int16_t));
+      }
+   }
+   else
+   {
+      this->snd_render->render(stream, samples);
+
+      // --- EFFEKTE FÜR SINGLE-GB HIER ANWENDEN ---
+      if (dcgb_audio_filter_enabled) {
+         apply_audio_effects(stream, samples);
+      }
+
+      audio_batch_cb(stream, samples);
+   }
+
+}
+
+
+/*
 void dmy_renderer::refresh() {
    static int16_t stream[SAMPLES_PER_FRAME*2];
    // static int16_t stream[SAMPLES_PER_FRAME];
@@ -593,7 +595,7 @@ void dmy_renderer::refresh() {
       }
       else if (audio_2p_mode == which_gb)
       */
-
+/*
        if (audio_2p_mode == which_gb)
        {
            // only play gb 0 or 1
@@ -653,6 +655,7 @@ void dmy_renderer::refresh() {
 
    
 }
+*/
 
 int dmy_renderer::check_pad()
 {
@@ -715,7 +718,9 @@ void dmy_renderer::add_gbc_interlacing_effect(byte* buf, int width, int height, 
         }
         
     }
-    is_odd_frame = (byte)!is_odd_frame;
+    frame_counter++;
+    is_odd_frame = (byte) (frame_counter % 2 == 0);
+
 }
 
 const uint16_t* dmy_renderer::apply_gbc_rgb_subpixel_upscaling(const uint16_t* buffer, int width, int height)

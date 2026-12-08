@@ -1698,6 +1698,59 @@ static void check_variables(void)
         }
     }
 
+    if ((val = get_var("dcgb_audio_highpass"))) {
+        float newValue = (float)atof(val);
+        if (dcgb_audio_highpass_multiplicator != newValue) {
+            dcgb_audio_highpass_multiplicator = newValue;
+            dcgb_audio_highpass_enabled = (newValue > 0.0f);
+        }
+    }
+
+    if ((val = get_var("dcgb_audio_lowpass"))) {
+        float newValue = (float)atof(val);
+        if (dcgb_audio_lowpass_multiplicator != newValue) {
+            dcgb_audio_lowpass_multiplicator = newValue;
+            dcgb_audio_lowpass_enabled = (newValue > 0.0f);
+        }
+    }
+
+    if ((val = get_var("dcgb_audio_softclip"))) {
+        float newValue = (float)atof(val);
+        if (dcgb_audio_softclip_multiplicator != newValue) {
+            dcgb_audio_softclip_multiplicator = newValue;
+            dcgb_audio_softclip_enabled = (newValue > 0.0f);
+        }
+    }
+    if ((val = get_var("dcgb_audio_reverb_mix"))) {
+        float newValue = (float)atof(val);
+        if (dcgb_audio_reverb_mix != newValue) {
+            dcgb_audio_reverb_mix = newValue;
+        }
+    }
+    if ((val = get_var("dcgb_audio_crossfeed"))) {
+        bool newValue = static_cast<bool>(atoi(val));
+        if (dcgb_audio_crossfeed_mode != newValue) {
+            dcgb_audio_crossfeed_mode = newValue;
+        }
+    }
+    if ((val = get_var("dcgb_audio_compressor"))) {
+        float newValue = (float)atof(val);
+        if (dcgb_audio_compressor_strength != newValue) {
+            dcgb_audio_compressor_strength = newValue;
+        }
+    }
+    if ((val = get_var("dcgb_audio_bass_boost"))) {
+        float newValue = (float)atof(val);
+        if (dcgb_audio_bass_boost_strength != newValue) {
+            dcgb_audio_bass_boost_strength = newValue;
+        }
+    }
+    if ((val = get_var("dcgb_audio_bitcrusher"))) {
+        float newValue = (float)atof(val);
+        if (dcgb_audio_bitcrusher_strength != newValue) {
+            dcgb_audio_bitcrusher_strength = newValue;
+        }
+    }
     // Force Link Cable emulation to run directly over IP networks
     if ((val = get_var("dcgb_netplay_mode"))) {
         bool newValue = static_cast<bool>(atoi(val));
@@ -1705,7 +1758,12 @@ static void check_variables(void)
             force_linkcable_over_ip_mode = newValue;
         }
     }
-
+    if ((val = get_var("dcgb_audio_chorus"))) {
+        float newValue = (float)atof(val);
+        if (dcgb_audio_chorus_strength != newValue) {
+            dcgb_audio_chorus_strength = newValue;
+        }
+    }
     // ----------------------------------------------------
     // 6. Multiplayer / Multi-Core Global Configuration
     // ----------------------------------------------------
@@ -1734,6 +1792,12 @@ static void check_variables(void)
         }
     }
 
+    if ((val = get_var("dcgb_2player_audio_output_mix"))) {
+        uint8_t value = atoi(val);
+        if (value != audio_mix_mode) {
+            audio_mix_mode = value;
+        }
+    }
     // Developer logging option to trace link cable packet transfers to an external file
     if ((val = get_var("dcgb_dev_log_linkcable_to_file"))) {
         bool newValue = static_cast<bool>(atoi(val));

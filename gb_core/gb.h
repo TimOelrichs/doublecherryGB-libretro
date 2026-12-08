@@ -32,7 +32,7 @@
 #include <list>
 #include <ctime>
 #include <cstdint>
-#include <limits.h> 
+#include <limits.h>
 
 #include "gb_types.h"
 #include "renderer.h"
@@ -80,7 +80,7 @@ struct Infrared_Signal {
 	int start_cycle;
 	Infrared_Signal(bool light, int clocks) {
 		light_on = light;
-		duration = clocks; 
+		duration = clocks;
 	}
 };
 
@@ -311,10 +311,10 @@ public:
 };
 
 class I_Linkcable_Target {
-	
+
 public:
 	virtual ~I_Linkcable_Target() = default;
-	virtual byte receive_from_linkcable(byte) = 0;	
+	virtual byte receive_from_linkcable(byte) = 0;
 
 };
 
@@ -328,7 +328,7 @@ class I_Infrared_Target : public I_Infrared_Receiver{
 	friend class gb;
 
 public:
-	
+
 	void virtual receive_egde_ir_signal(Infrared_Signal* signal) = 0;
 	virtual dword* get_rp_que() = 0;
 	virtual void reset() = 0;
@@ -376,8 +376,8 @@ public:
 
 	//gb* get_target() { return target; }
 
-	void set_target(gb* target) { 
-		this->linked_cable_device = target; 
+	void set_target(gb* target) {
+		this->linked_cable_device = target;
 		this->linked_ir_device = target;
 		this->get_infrared_transceiver()->set_infrared_target(target);
 	};
@@ -464,9 +464,9 @@ private:
 	bool hook_ext;
 	bool use_gba;
 
-	std::map<std::string, byte> undo_cheat_map; 
+	std::map<std::string, byte> undo_cheat_map;
 
-	
+
 	I_Infrared_Master_Device* ir_master_device;
 
 	int line_cycle = 0;   // 0–455
@@ -594,12 +594,13 @@ public:
 
 	void serialize(serializer &s);
 private:
-	void process(word adr,byte dat);
-	void update();
-	short sq1_produce(int freq);
-	short sq2_produce(int freq);
-	short wav_produce(int freq,bool interpolation);
-	short noi_produce(int freq);
+	void process(apu_stat &s, word adr, byte dat);
+	void update(apu_stat &s);
+	short sq1_produce(apu_stat &s, int freq);
+	short sq2_produce(apu_stat &s, int freq);
+	short wav_produce(int freq, bool interpolation);
+	short noi_produce(apu_stat &s, int freq);
+	unsigned int mrand(dword degree);
 
 	apu_stat stat;
 	apu_stat stat_cpy,stat_tmp;
@@ -613,6 +614,33 @@ private:
 
 	byte mem[0x100];
 	bool b_enable[4];
+
+	int write_bef_clock;
+	int write_clocks;
+	bool write_bef_clock_init;
+
+	dword sq1_cur_pos;
+	dword sq2_cur_pos;
+	dword wav_cur_pos;
+	dword noi_cur_pos;
+
+	dword sq1_cur_sample;
+	dword sq2_cur_sample;
+	dword wav_cur_pos2;
+	byte  wav_bef_sample;
+	byte  wav_cur_sample;
+	int   noi_cur_sample;
+
+	int mrand_shift_reg;
+	int mrand_bef_degree;
+	int update_counter;
+
+	short filter[8820*2];
+	int   render_counter;
+	int   render_tmp_sample;
+	int   render_now_time;
+	int   render_bef_sample_l[5];
+	int   render_bef_sample_r[5];
 };
 
 class mbc {
@@ -807,7 +835,7 @@ public:
 	int next_ir_clock = INT_MIN;
 	std::vector<Infrared_Signal*> out_ir_signal_que;
 
-	
+
 	int total_clock, seri_occer;
 
 private:
@@ -857,7 +885,7 @@ private:
 	byte _ff6c,_ff72,_ff73,_ff74,_ff75;
 
 	int clocks_since_last_serial;
-	
+
 	byte last_rp_write = 0xC0;
 
 

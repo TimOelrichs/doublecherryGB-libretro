@@ -108,24 +108,9 @@ static inline float sinc_convolve(
 
 
 
-static inline int16_t gb_softclip(float x, float strength)
-{
-	// cubic softclip
-	x -= strength * (x * x * x) * 1.0e-10f;
 
-	if (x >  32767.f) return  32767;
-	if (x < -32768.f) return -32768;
-	return (int16_t)x;
-}
 
-struct gb_audio_state
-{
-	float l_lp = 0.0f, r_lp = 0.0f;
-	float l_hp = 0.0f, r_hp = 0.0f;
-	float l_prev = 0.0f, r_prev = 0.0f;
-};
 
-static gb_audio_state gb_audio;
 
 
 
@@ -380,6 +365,7 @@ private:
 	static inline bool rgb565 = false;
 	static inline bool rgb565_checked = false;
 	byte is_odd_frame = 0;
+	byte frame_counter = 0;
 
 	word last_frame[160*144];
 	word current_frame[160*144];
