@@ -86,7 +86,7 @@ void retro_get_system_av_info(struct retro_system_av_info *info)
     info->geometry.max_height = base_h * max_gbs;
 
     info->timing.fps = 4194304.0 / 70224.0;
-    info->timing.sample_rate = 44100.0f;
+    info->timing.sample_rate = 44100;
     info->geometry.base_width = w;
     info->geometry.base_height = h;
     info->geometry.aspect_ratio = float(w) / float(h);

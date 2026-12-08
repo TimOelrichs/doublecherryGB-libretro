@@ -24,6 +24,21 @@ bool use_system_clock = true;
 
 #define RETRO_GAME_TYPE_GAMEBOY_LINK_2P 0x101
 
+uint8_t audio_mix_mode = 0;
+bool dcgb_audio_highpass_enabled;
+bool dcgb_audio_lowpass_enabled;
+bool dcgb_audio_softclip_enabled;
+int dcgb_audio_crossfeed_mode = 0;
+
+int sample_rate = 44100;
+float dcgb_audio_highpass_multiplicator;
+float dcgb_audio_lowpass_multiplicator;
+float dcgb_audio_softclip_multiplicator;
+ float dcgb_audio_reverb_mix;
+ float dcgb_audio_compressor_strength;
+float dcgb_audio_bass_boost_strength;
+float dcgb_audio_bitcrusher_strength;
+float dcgb_audio_chorus_strength;
 /*
 size_t num_clients = 0;
 unsigned short my_client_id = -1;
