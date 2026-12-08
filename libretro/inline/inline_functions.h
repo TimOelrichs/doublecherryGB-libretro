@@ -933,6 +933,12 @@ static void update_multiplayer_geometry() {
     else
         screenw *= emulated_gbs;
 
+    //TODO: Tidy up
+    if (!show_all_screens) {
+        screenw = base_w;
+        screenh = base_h;
+    }
+
 
     my_av_info.geometry.base_width = screenw;
     my_av_info.geometry.base_height = screenh;
@@ -1783,7 +1789,6 @@ static void check_variables(void)
         }
     }
 
-    // Total physical local monitors/screens available for splitting the viewport
     if ((val = get_var("dcgb_number_of_local_screens"))) {
         std::string_view sv(val);
         int newValue = (sv == "1") ? 1 : ((sv == "2") ? 2 : _number_of_local_screens);
@@ -1906,8 +1911,10 @@ static void check_variables(void)
                 int player;
                 if (sscanf(val, "player %d only", &player) == 1 && player >= 1 && player <= 16) {
                     newShowPlayer = player - 1;
+                    geometry_needs_update = true;
                 }
             }
+
 
             if (show_all_screens != newShowAll || _show_player_screen != newShowPlayer) {
                 show_all_screens = newShowAll;

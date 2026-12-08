@@ -27,7 +27,6 @@
 
 
 
-
 static void check_variables(void);
 
 void retro_get_system_info(struct retro_system_info *info)
@@ -158,8 +157,6 @@ void retro_init(void)
     if (environ_cb(RETRO_ENVIRONMENT_SET_FASTFORWARDING_OVERRIDE, NULL))
         libretro_supports_ff_override = true;
 }
-
-
 
 void retro_deinit(void)
 {
