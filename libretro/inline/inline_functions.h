@@ -484,10 +484,6 @@ void auto_config_1p_link() {
         return;
     }
 
-    if (!single_player_linkcable_device_auto_connect) {
-        return;
-    }
-
     //POKEMON TCG  - Netplay Hack
     if (!strncmp(cart_name, "POKECARD", 8 )|| !strcmp(cart_name, "POKEMON CARD GB") )
     {   shared_handler = std::make_shared<PokemonTcgNetpacketHandler>(130, 17336);
@@ -529,6 +525,9 @@ void auto_config_1p_link() {
     }
 
 
+    if (!single_player_linkcable_device_auto_connect) {
+        return;
+    }
 
     //link Alleyway paddle controller
     if (!strcmp(cart_name, "ALLEY WAY"))
@@ -1806,6 +1805,11 @@ static void check_variables(void)
         bool newValue = static_cast<bool>(atoi(val));
         if (pkm_buddy_boy_in_options_enabled != newValue) {
             pkm_buddy_boy_in_options_enabled = newValue;
+
+            if (!v_gb.empty() && !is_first_options_check) {
+                auto_config_1p_link();
+            }
+
         }
     }
 
