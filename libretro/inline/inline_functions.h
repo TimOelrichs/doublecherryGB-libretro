@@ -469,7 +469,24 @@ void auto_config_4p_hack()
 #include "../libretro/DoubleCherryEngine/Netplay/NetpacketHandler/PokemonTcgNetpacketHandler.h"
  std::shared_ptr<PokemonTcgNetpacketHandler> shared_handler; // = std::make_shared<PokemonTcgNetpacketHandler>();
 
+
+void custom_1p_link_config();
+
 void auto_config_1p_link() {
+
+
+    master_link = nullptr;
+    hotkey_target = nullptr;
+    v_gb[0]->set_linked_target(nullptr);
+
+    if (single_player_force_linkcable_device) {
+        custom_1p_link_config();
+        return;
+    }
+
+    if (!single_player_linkcable_device_auto_connect) {
+        return;
+    }
 
     //POKEMON TCG  - Netplay Hack
     if (!strncmp(cart_name, "POKECARD", 8 )|| !strcmp(cart_name, "POKEMON CARD GB") )
@@ -587,7 +604,7 @@ void auto_config_1p_link() {
     //Pokemon Stuff
     if (!strncmp(cart_name, "POKEMON", 7 ) || !strncmp(cart_name, "PM_CRYSTAL", 10))
     {
-        if (!NetpacketManager::getInstance().netpacket_is_active()) {
+        if (!NetpacketManager::getInstance().netpacket_is_active() && pkm_buddy_boy_in_options_enabled) {
             PK_Buddy_Boy* pkbuddy = new PK_Buddy_Boy(v_gb);
             hotkey_target = pkbuddy;
             v_serializable_devices.push_back(pkbuddy);
@@ -694,6 +711,94 @@ void auto_config_1p_link() {
    
 }
 
+void custom_1p_link_config() {
+    // Reset previous link targets before assigning a new device
+    master_link = nullptr;
+    hotkey_target = nullptr;
+    v_gb[0]->set_linked_target(nullptr);
+
+    switch (single_player_forced_linkcable_device) {
+        case 0: // Off
+
+            break;
+
+        case 1: // auto
+
+            break;
+
+        case 2: // Gameboy Printer
+        {
+
+            v_gb[0]->set_linked_target(new gameboy_printer());
+
+            display_message("Gameboy Printer forced / plugged in");
+            break;
+        }
+
+        case 3: // Barcode Boy
+        {
+            //This doesn't make sense, because barcodes are currently hardcoded for specific games
+            break;
+            barcodeboy* bcb = new barcodeboy(v_gb, cart_name);
+            master_link = bcb;
+            hotkey_target = bcb;
+
+            display_message("BARCODE BOY forced / plugged in");
+            break;
+        }
+
+        case 4: // Bardigan Taisen Bardigun
+        {
+            //This doesn't make sense, because barcodes are currently hardcoded for specific games
+            break;
+            barcode_taisen_bardigun* btb = new barcode_taisen_bardigun();
+            hotkey_target = btb;
+            v_gb[0]->set_linked_target(btb);
+
+            display_message("BARCODE TAISEN BARDIGUN forced / plugged in");
+            break;
+        }
+
+        case 5: // Power Antenna/Bugsensor
+        {
+            v_gb[0]->set_linked_target(new power_antenna());
+
+            display_message("POWER ANTENNA/BUGSENSOR forced / plugged in");
+            break;
+        }
+
+        case 6: // PKMBuddy Boy
+        {
+            if (!NetpacketManager::getInstance().netpacket_is_active()) {
+                LinkCableHUB* linkHUB = new LinkCableHUB();
+                v_gb[0]->set_linked_target(linkHUB);
+
+                PK_Buddy_Boy* pkbuddy = new PK_Buddy_Boy(v_gb);
+                hotkey_target = pkbuddy;
+                v_serializable_devices.push_back(pkbuddy);
+                linkHUB->set_default_link_target(pkbuddy);
+
+                display_message("PKMBUDDY BOY forced / plugged in");
+                display_message("Check out the CABLE CLUB for weekly Distributions!");
+            }
+            break;
+        }
+
+        case 7: // Alleyway Analog Controller
+        {
+            alleyway_link_controller* alc = new alleyway_link_controller();
+            hotkey_target = alc;
+            v_gb[0]->set_linked_target(alc);
+
+            display_message("Analog Alleyway Controller forced / plugged in");
+            display_message("Press SELECT to switch between Digital and Analog controls");
+            break;
+        }
+        default:
+            break;
+    }
+}
+
 
 void auto_link_multiplayer() {
 
@@ -705,8 +810,9 @@ void auto_link_multiplayer() {
         //TODO only if DUAL-GAME ROM
         // set interface for netpaket api (easy pokemon trading)
 
-        if(force_linkcable_over_ip_mode)
+        if(force_linkcable_over_ip_mode) {
             NetpacketManager::getInstance().activate_netpacket_api();
+        }
         else if (is_rom_with_known_trading_or_battling_feature())
             NetpacketManager::getInstance().activate_netpacket_api();
 
@@ -1505,14 +1611,6 @@ static void check_variables(void)
         }
     }
 
-
-    if ((val = get_var("dcgb_pkmbuddyboy_auto_mew"))) {
-        bool newValue = static_cast<bool>(atoi(val));
-        if (pkm_buddy_boy_auto_trade_mew != newValue) {
-            pkm_buddy_boy_auto_trade_mew = newValue;
-        }
-    }
-
     if ((val = get_var("dcgb_rtc_use_system_clock"))) {
         bool newValue = static_cast<bool>(atoi(val));
         if (use_system_clock != newValue) {
@@ -1675,9 +1773,9 @@ static void check_variables(void)
         }
     }
 
-    // ----------------------------------------------------
-    // 5. Peripherals, Audio & Network Emulation
-    // ----------------------------------------------------
+    // ------------------------------------------------------
+    //    // 5. Peripherals, Audio & Network Emulation
+    //    // --------------------------------------------------
 
     // Rumble emulation intensity for supported cartridges (e.g., Pokémon Pinball)
     if ((val = get_var("dcgb_power_antenna_use_rumble"))) {
@@ -1695,6 +1793,42 @@ static void check_variables(void)
             auto_random_tv_remote = newValue;
         }
     }
+
+    if ((val = get_var("dcgb_pkmbuddyboy_auto_mew"))) {
+        bool newValue = static_cast<bool>(atoi(val));
+        if (pkm_buddy_boy_auto_trade_mew != newValue) {
+            pkm_buddy_boy_auto_trade_mew = newValue;
+        }
+    }
+
+
+    if ((val = get_var("dcgb_pkmbuddyboy_weekly_distributions_events"))) {
+        bool newValue = static_cast<bool>(atoi(val));
+        if (pkm_buddy_boy_in_options_enabled != newValue) {
+            pkm_buddy_boy_in_options_enabled = newValue;
+        }
+    }
+
+
+
+    if ((val = get_var("dcgb_singleplayer_linked_device"))) {
+        int newValue = atoi(val);
+
+        if (single_player_forced_linkcable_device != newValue) {
+            single_player_forced_linkcable_device = newValue;
+            single_player_linkcable_device_auto_connect = (bool)(newValue == 1);
+            single_player_force_linkcable_device = (bool)(newValue > 1);
+
+            if (!v_gb.empty() && !is_first_options_check) {
+                auto_config_1p_link();
+            }
+        }
+    }
+
+    // ------------------------------------------------------
+    // Audio
+    // --------------------------------------------------
+
 
     // Enable/disable custom low-pass audio filters
     if ((val = get_var("dcgb_audio_filter"))) {

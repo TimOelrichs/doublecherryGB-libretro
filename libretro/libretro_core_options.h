@@ -575,24 +575,24 @@ static struct retro_core_option_v2_definition core_options_us[] = {
 
     //******************** LINK CABLE DEVICES *********************************
     {
-        "dcgb_singleplayer_linked_devive",
+        "dcgb_singleplayer_linked_device",
         "Single-Player Link Cable Device",
         NULL,
         "Keeps the link cable device on 'Auto' detection unless you need to manually force a specific hardware expansion for unsupported software.",
         NULL,
         "Linkcable",
         {
-                {"auto", NULL},
-                {"Off", NULL},
-                {"Gameboy Printer", NULL},
-                {"Barcode Boy", NULL},
-                {"Bardigan Taisen Bardigun", NULL},
-                {"Power Antenna/Bugsensor", NULL},
-                {"PKMBuddy Boy", NULL},
-                {"Alleyway Analog Controller", NULL},
+                {"1", "auto"},
+                {"0", "Off"},
+                {"2", "Gameboy Printer"},
+               // {"3", "Barcode Boy"},
+               // {"4", "Bardigan Taisen Bardigun"},
+                {"5", "Power Antenna/Bugsensor"},
+                {"6", "PKMBuddy Boy"},
+                {"7", "Alleyway Analog Controller"},
                 { NULL, NULL }
         },
-        "auto",
+        "1",
     },
     {
         "dcgb_gb_printer_png_upscale",
@@ -625,6 +625,20 @@ static struct retro_core_option_v2_definition core_options_us[] = {
         },
         "Center",
     },
+{
+    "dcgb_pkmbuddyboy_weekly_distributions_events",
+    "PKMBuddy Boy: Weekly Distribution Events",
+    NULL,
+    "Enables weekly offline simulated Pokémon distribution events via the PKMBuddy Boy.",
+    NULL,
+    "Linkcable",
+    {
+                    {"0", "Off"},
+                    {"1", "auto"},
+                    { NULL, NULL }
+    },
+    "1",
+},
     {
         "dcgb_pkmbuddyboy_auto_mew",
         "PKMBuddy Boy: Auto Trade Mew/Celebi",
@@ -639,25 +653,12 @@ static struct retro_core_option_v2_definition core_options_us[] = {
         },
         "1",
     },
-    {
-        "dcgb_pkmbuddyboy_weekly_dtistributions events",
-        "PKMBuddy Boy: Weekly Distribution Events",
-        NULL,
-        "Enables weekly offline simulated Pokémon distribution events via the PKMBuddy Boy.",
-        NULL,
-        "Linkcable",
-        {
-                {"0", "Off"},
-                {"1", "auto"},
-                { NULL, NULL }
-        },
-        "1",
-    },
+
     {
         "dcgb_power_antenna_use_rumble",
         "Power Antenna / Bugsensor Rumble",
         NULL,
-        "Emulates the unique hardware add-ons packaged with 'Keitai Denjuu Telefang' and 'Network Adventure Bugsite'. DoubleCherryGB replicates this functionality via the RetroArch LED API and adds rumble support.",
+        "Emulates the unique hardware add-ons packaged with 'Keitai Denjuu Telefang' and 'Network Adventure Bugsite'. DoubleCherryGB replicates this functionality via the RetroArch LED API and adds rumble support. The LED driver needs to be specified in your retroarch.cfg.",
         NULL,
         "Linkcable",
         {

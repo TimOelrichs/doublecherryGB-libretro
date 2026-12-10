@@ -243,9 +243,16 @@ size_t emulated_gbs_before_playerjoined_bypress = 1;
 char cart_name[18];
 
 bool pkm_buddy_boy_auto_trade_mew = true;
+bool pkm_buddy_boy_in_options_enabled = true;
+
+bool single_player_linkcable_device_auto_connect = true;
+bool single_player_force_linkcable_device = false;
+int single_player_forced_linkcable_device = -1;
+
 
 int audio_2p_mode = 0;
 // used to make certain core options only take effect once on core startup
+bool is_first_options_check = true;
 bool already_checked_options = false;
 bool libretro_supports_persistent_buffer = false;
 bool libretro_supports_bitmasks = false;
