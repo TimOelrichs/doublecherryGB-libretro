@@ -25,7 +25,7 @@
 #include "inline/inline_variables.h"
 #include "inline/inline_functions.h"
 
-
+static void reset_and_apply_core_options_visibility(void);
 
 static void check_variables(void);
 
@@ -271,6 +271,8 @@ bool retro_load_game(const struct retro_game_info *info)
 #endif
 
    return true;
+
+    reset_and_apply_core_options_visibility();
 }
 
 bool retro_load_game_special(unsigned type, const struct retro_game_info *info, size_t num_info)
@@ -531,6 +533,8 @@ void checkAndUpdateVariable()
     if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &updated) && updated)
         check_variables();
 }
+
+
 
 inline void check_special_inputs()
 {
@@ -889,6 +893,49 @@ void retro_cheat_set(unsigned index, bool enabled, const char *code)
 
 }
 
+static bool retro_core_options_update_display_cb(void)
+{
+    bool updated = false;
+
+    bool filter_enabled = true; // Default "1"
+    struct retro_variable audio_var = { "dcgb_audio_filter", NULL };
+
+    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &audio_var) && audio_var.value)
+        filter_enabled = (atoi(audio_var.value) != 0);
+
+    if (prev_audio_filter_visible != (int)filter_enabled)
+    {
+        prev_audio_filter_visible = (int)filter_enabled;
+
+        for (const char *key : kAudioSubOptions)
+        {
+            struct retro_core_option_display display{};
+            display.key     = key;
+            display.visible = filter_enabled;
+            environ_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY, &display);
+        }
+
+        updated = true;
+    }
+
+#ifndef DISABLE_SOCKETS
+    if (sync_mobile_adapter_options_visibility())
+        updated = true;
+#endif
+
+    return updated;
+}
+
+static void reset_and_apply_core_options_visibility(void)
+{
+    prev_audio_filter_visible = -1;
+#ifndef DISABLE_SOCKETS
+    prev_mobile_adapter_enabled = -1;
+    prev_relay_server_enabled = -1;
+#endif
+    retro_core_options_update_display_cb();
+}
+
 // start boilerplate
 
 unsigned retro_api_version(void) { return RETRO_API_VERSION; }
@@ -937,4 +984,12 @@ void retro_set_environment(retro_environment_t cb)
     };
 
     environ_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2, &options);
+    prev_audio_filter_visible = -1;
+    prev_mobile_adapter_enabled = -1;
+    prev_relay_server_enabled = -1;
+
+    struct retro_core_options_update_display_callback update_display_cb = {
+        retro_core_options_update_display_cb
+    };
+    environ_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK, &update_display_cb);
 }

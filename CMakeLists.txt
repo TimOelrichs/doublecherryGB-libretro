@@ -98,6 +98,8 @@ set(SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/extern/libretro-common/vfs/vfs_implementation.c
         gb_core/linkcable/include/PKBuddy/pokemon_moves.h
         gb_core/linkcable/include/PKBuddy/pokemon_species.h
+        libretro/inline/inline_auto_link_cable_config.h
+        libretro/inline/inline_options_functions.h
 )
 
 # Bibliothek erstellen

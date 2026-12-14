@@ -8,6 +8,46 @@
 #include "../gb_core/linkcable/include/sio_devices.hpp"
 #include "../gb_core/infrared/include/ir_devices.hpp"
 
+static const char *const kAudioSubOptions[] = {
+ "dcgb_audio_highpass_mult",
+ "dcgb_audio_lowpass_mult",
+ "dcgb_audio_softclip_mult",
+ "dcgb_audio_reverb_mix",
+ "dcgb_audio_crossfeed",
+ "dcgb_audio_compressor",
+ "dcgb_audio_bass_boost",
+ "dcgb_audio_bitcrusher",
+ "dcgb_audio_chorus",
+};
+
+static bool core_options_display_updated = false;
+static int prev_audio_filter_visible = -1; // -1 = beim ersten Öffnen immer synchronisieren
+
+
+
+
+#ifndef DISABLE_SOCKETS
+static const char *const kMobileAdapterBaseSubOptions[] = {
+ "dcgb_mobile_adapter_show_p2p_phonenumber",
+ "dcgb_mobile_adatper_device_color",
+ "dcgb_mobile_adatper_dns_ip",
+ "dcgb_mobile_adatper_dns_port",
+ "dcgb_mobile_adatper_use_relay_server",
+};
+
+static const char *const kMobileAdapterRelaySubOptions[] = {
+ "dcgb_mobile_adatper_relay_ip",
+ "dcgb_mobile_adatper_relay_port",
+};
+
+static int prev_mobile_adapter_enabled = -1;
+static int prev_relay_server_enabled = -1;
+#endif
+
+static int prev_mobile_adapter_visible = -1;
+
+
+
 inline NetpacketManager& netpacket_manager = NetpacketManager::getInstance();
 inline NetplayManager& netplay_manager = NetplayManager::getInstance();
 
