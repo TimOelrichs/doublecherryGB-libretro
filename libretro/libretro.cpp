@@ -985,8 +985,11 @@ void retro_set_environment(retro_environment_t cb)
 
     environ_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2, &options);
     prev_audio_filter_visible = -1;
+
+#ifndef DISABLE_SOCKETS
     prev_mobile_adapter_enabled = -1;
     prev_relay_server_enabled = -1;
+#endif
 
     struct retro_core_options_update_display_callback update_display_cb = {
         retro_core_options_update_display_cb

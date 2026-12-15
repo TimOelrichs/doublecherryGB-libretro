@@ -469,6 +469,7 @@ static void check_variables(void)
         }
     }
 
+#ifndef DISABLE_SOCKETS
     // Mobile Adapter GB emulation (Japanese cellular network accessory)
     if ((val = get_var("dcgb_mobile_adatper_enabled"))) {
         bool lastvalue = mobile_adapter_enabled;
@@ -488,7 +489,7 @@ static void check_variables(void)
 
     }
 
-#ifndef DISABLE_SOCKETS
+
     if (mobile_adapter_enabled && mobile_adapter)
         mobile_adapter->update_options_from_libretro(environ_cb);
 #endif
