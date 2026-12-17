@@ -219,93 +219,85 @@ dmy_renderer::dmy_renderer(int which)
     }
 }
 
-word dmy_renderer::get_sensor(bool x_y) {    // Libretro Input State abfragen
 
-    /*
-    // Libretro Input State abfragen
-    int16_t analog_x = input_state_cb(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_X);
-    int16_t analog_y = input_state_cb(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_Y);
+extern bool gyro_motion_landscape_mode; // false = Portrait, true = Landscape
+extern float gyro_motion_tilt_deg;      // e.g., 0.0f, 15.0f, 30.0f, 45.0f
 
-    // Neutralwert wie im MBC7
-    const uint16_t base_value = 0x81D0;
-
-    if (x_y) {
-        // X-Achse: Konvertiere -32768..32767 zu MBC7 X-Werten
-        // Invertieren für korrekte Richtung
-        int16_t mapped_x = -analog_x;
-        return base_value + (mapped_x / 256); // Skalierung anpassen
-    }
-    else {
-        // Y-Achse: Konvertiere -32768..32767 zu MBC7 Y-Werten  
-        // INVERTIERT für vorne/hinten: Stick nach vorne = positive Werte
-        int16_t mapped_y = -analog_y; // Y-Achse invertieren
-        return base_value + (mapped_y / 256); // Skalierung anpassen
-    }*/
-
-    // Zuerst versuchen, Motion Controls (Gyro/Accelerometer) zu verwenden
-   // Falls nicht verfügbar, auf Analogstick zurückfallen
+uint16_t dmy_renderer::get_sensor(bool x_y) {
+    // Neutral value as defined in MBC7
     const uint16_t base_value = 0x81D0;
     static bool sensors_initialized = false;
     static bool sensors_available = false;
 
-    // Sensoren beim ersten Aufruf initialisieren
+    // Initialize sensors on the first call
     if (!sensors_initialized) {
         sensors_initialized = true;
         if (set_sensor_state) {
-            // Accelerometer mit 60 Hz aktivieren
+            // Enable accelerometer and gyroscope at 60 Hz
             sensors_available = set_sensor_state(0, RETRO_SENSOR_ACCELEROMETER_ENABLE, 60);
-            // Gyro ebenfalls aktivieren
             set_sensor_state(0, RETRO_SENSOR_GYROSCOPE_ENABLE, 60);
         }
     }
 
     if (sensors_available && get_sensor_input) {
-        float accel_value = 0.0f;
-        unsigned sensor_id;
+        float raw_x = get_sensor_input(0, RETRO_SENSOR_ACCELEROMETER_X);
+        float raw_y = get_sensor_input(0, RETRO_SENSOR_ACCELEROMETER_Y);
 
-        if (x_y) {
-            sensor_id = RETRO_SENSOR_ACCELEROMETER_X;
+        float horiz_g = 0.0f; // Left/Right axis for MBC7 X
+        float vert_g  = 0.0f; // Forward/Backward axis for MBC7 Y
+
+        if (!gyro_motion_landscape_mode) {
+            // Portrait orientation
+            horiz_g = raw_x;
+            vert_g  = raw_y;
+        } else {
+            // Landscape orientation: swap axes and adjust sign for device rotation
+            horiz_g = -raw_y;
+            vert_g  = raw_x;
         }
-        else {
-            sensor_id = RETRO_SENSOR_ACCELEROMETER_Y;
-        }
 
-        accel_value = get_sensor_input(0, sensor_id);
+        // Convert comfortable neutral tilt angle from degrees to g (approximate)
+        constexpr float deg_to_rad = 3.14159265f / 180.0f;
+        float tilt_offset_g = std::sin(gyro_motion_tilt_deg * deg_to_rad);
 
-        // Deadzone für kleine Bewegungen
-        const float deadzone = 0.1f;
-        if (std::abs(accel_value) < deadzone) {
+        // Subtract tilt offset from the vertical axis
+        vert_g -= tilt_offset_g;
+
+        float active_g = x_y ? horiz_g : vert_g;
+
+        // Apply deadzone after offset so the neutral holding angle stays steady
+        constexpr float deadzone = 0.1f;
+        if (std::abs(active_g) < deadzone) {
             return base_value;
         }
 
-        // Accelerometer-Wert skalieren (typisch ±2G)
-        // 1G ≈ 0x70 Variation laut MBC7 Dokumentation
-        int16_t mapped_value = static_cast<int16_t>(accel_value * 0x70);
+        // Clamp values to prevent overflow on steep tilts
+        active_g = std::clamp(active_g, -2.0f, 2.0f);
+
+        // Scale accelerometer value (1G ≈ 0x70 variation per MBC7 spec)
+        int16_t mapped_value = static_cast<int16_t>(active_g * 0x70);
 
         if (x_y) {
-            // X-Achse: Neigung nach links = positive Werte
+            // X-axis: tilting left = positive values
             return base_value + mapped_value;
-        }
-        else {
-            // Y-Achse: Neigung nach vorne = positive Werte, also invertieren
+        } else {
+            // Y-axis: tilting forward = positive values (inverted)
             return base_value - mapped_value;
         }
     }
 
-    // Fallback: Analogstick
+    // Fallback: Analog stick
     int16_t analog_x = input_state_cb(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_X);
     int16_t analog_y = input_state_cb(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_Y);
 
     if (x_y) {
         int16_t mapped_x = -analog_x;
         return base_value + (mapped_x / 256);
-    }
-    else {
+    } else {
         int16_t mapped_y = -analog_y;
         return base_value + (mapped_y / 256);
     }
 }
-
 
 
 word dmy_renderer::map_color(word gb_col)

@@ -125,6 +125,9 @@ struct retro_sensor_interface sensor_interface = {
     get_sensor_input
 };
 
+bool gyro_motion_landscape_mode;      // false = Portrait, true = Landscape
+float gyro_motion_tilt_deg;      // z.B. 0.0f, 15.0f, 30.0f, 45.0f
+
 /*
 static const struct retro_variable vars_single[] = {
      { "dcgb_gbc_color_correction", "GBC Color Correction; Gambatte Simple|Gambatte Accurate|Off"},

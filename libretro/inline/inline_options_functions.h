@@ -227,6 +227,10 @@ static void check_variables(void)
         }
     }
 
+    // ----------------------------------------------------
+    // Input Options
+    // ----------------------------------------------------
+
     // Extra input polling rate configuration (>60Hz optimization)
     if ((val = get_var("dcgb_input_polling_rate"))) {
         int value = atoi(val);
@@ -235,6 +239,20 @@ static void check_variables(void)
         if (extra_inputpolling_enabled != newEnabled || (newEnabled && extra_inputpolling_interval != newInterval)) {
             extra_inputpolling_enabled = newEnabled;
             if (extra_inputpolling_enabled) extra_inputpolling_interval = newInterval;
+        }
+    }
+
+    if ((val = get_var("dcgb_motion_tilt_offset"))) {
+        float newValue = static_cast<float>(atoi(val));
+        if (gyro_motion_tilt_deg != newValue) {
+            gyro_motion_tilt_deg = newValue;
+        }
+    }
+
+    if ((val = get_var("dcgb_motion_orientation"))) {
+        bool newValue = static_cast<bool>(atoi(val));
+        if (gyro_motion_landscape_mode != newValue) {
+            gyro_motion_landscape_mode = newValue;
         }
     }
 

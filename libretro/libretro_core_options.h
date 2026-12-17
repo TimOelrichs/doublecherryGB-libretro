@@ -573,6 +573,37 @@ static struct retro_core_option_v2_definition core_options_us[] = {
         "200",
     },
 
+{
+    "dcgb_motion_tilt_offset",
+    "Comfortable Tilt Angle (deg)",
+    NULL,
+    "Neutral tilt angle so you do not have to hold the phone completely flat.\nGames with tilt-controls:\n\n- Kirby Tilt 'n' Tumble\n- Command Master",
+    NULL,
+    "Input",
+    {
+            { "0", "0° (Flat)" },
+            { "15", "15°" },
+            { "30", "30°" },
+            { "45", "45°" },
+            { NULL, NULL }
+    },
+    "0"
+},
+{
+    "dcgb_motion_orientation",
+    "Motion Control Orientation",
+    NULL,
+    "Switch sensor axes when holding the phone in landscape mode on Android.",
+    NULL,
+    "Input",
+    {
+                { "0", "Portrait (Vertical)" },
+                { "1", "Landscape (Horizontal)" },
+                { NULL, NULL }
+    },
+    "0"
+},
+
     //******************** LINK CABLE DEVICES *********************************
     {
         "dcgb_singleplayer_linked_device",
