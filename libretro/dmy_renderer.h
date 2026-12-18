@@ -145,7 +145,8 @@ public:
 	dmy_renderer(int which);
 	virtual ~dmy_renderer(){};
 
-	virtual void reset() {}
+	virtual void reset() {std::fill(std::begin(last_frame), std::end(last_frame), (word)0xFFFF);
+		memset(last_index, 0, sizeof(last_index));   }
 	virtual word get_sensor(bool x_y) override; // { return 0; }
 	virtual void set_bibrate(bool bibrate) override
 	{
@@ -297,6 +298,26 @@ public:
 
 	void generateGradient() override;
 	 void generateGradientInit();
+
+	static inline int mix_toward(int last, int cur) {
+		return (last + cur + (cur > last ? 1 : 0)) >> 1;
+	}
+
+	uint16_t blendRGB565(uint16_t last, uint16_t cur) {
+		int r = mix_toward((last >> 11) & 0x1F, (cur >> 11) & 0x1F);
+		int g = mix_toward((last >> 5)  & 0x3F, (cur >> 5)  & 0x3F);
+		int b = mix_toward( last        & 0x1F,  cur        & 0x1F);
+		return (uint16_t)((r << 11) | (g << 5) | b);
+	}
+
+	// RGB565 -> Palettenindex (0 = hell, GRADIENT_STEPS-1 = dunkel)
+	static inline int pixelToIndex(uint16_t p) {
+		int r = (p >> 11) & 0x1F; r = (r << 3) | (r >> 2);   // 31 -> 255
+		int g = (p >> 5)  & 0x3F; g = (g << 2) | (g >> 4);   // 63 -> 255
+		int b =  p        & 0x1F; b = (b << 3) | (b >> 2);   // 31 -> 255
+		int gray = (299 * r + 587 * g + 114 * b) / 1000;
+		return (255 - gray) * (GRADIENT_STEPS - 1) / 255;
+	}
 /*
 	void generateGradient() {
 		for (int i = 0; i < GRADIENT_STEPS; ++i) {
@@ -369,7 +390,9 @@ private:
 	byte frame_counter = 0;
 
 	word last_frame[160*144];
+	uint8_t last_index[160*144];
 	word current_frame[160*144];
+
 	bool last_rumble = false;
 	std::array<word, GRADIENT_STEPS> blended_palette;
 

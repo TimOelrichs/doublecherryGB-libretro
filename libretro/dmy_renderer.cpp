@@ -764,10 +764,21 @@ const uint16_t* dmy_renderer::apply_gbc_rgb_subpixel_upscaling(const uint16_t* b
 
 void dmy_renderer::blend_lastframe(int width, int height, word* frame_buffer)
 {
-    for (int i = 0; i < width * height; ++i) {
-        word blended = blendPixels(last_frame[i], frame_buffer[i]);
-        last_frame[i] = frame_buffer[i];
-        frame_buffer[i] = blended;
+    const int n = width * height;
+    if (n > 160 * 144) return;
+
+    if (ghosting_mode == GhostingMode::RGB565_BLEND) {
+        for (int i = 0; i < n; ++i) {
+            word p = blendRGB565(last_frame[i], frame_buffer[i]);
+            last_frame[i] = p;
+            frame_buffer[i] = p;
+        }
+    } else {
+        for (int i = 0; i < n; ++i) {
+            int idx = mix_toward(last_index[i], pixelToIndex(frame_buffer[i]));
+            last_index[i] = (uint8_t)idx;
+            frame_buffer[i] = blended_palette[idx];
+        }
     }
 }
 
