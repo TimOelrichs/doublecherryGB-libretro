@@ -47,6 +47,7 @@ public:
 	virtual void refresh()=0;
 	virtual void render_screen(byte *buf,int width,int height,int depth)=0;
 	virtual int check_pad()=0;
+	virtual void update_turbo() = 0;
 	virtual word map_color(word gb_col)=0;
 	virtual word unmap_color(word gb_col)=0;
 

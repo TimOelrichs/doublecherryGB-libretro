@@ -552,6 +552,7 @@ void retro_run(void)
     //get_monotonic_time(&inputpoll_start_time);
     inputpoll_start_time = cpu_features_get_time_usec();
     input_poll_cb();
+    v_gb[0]->get_renderer()->update_turbo();
     check_special_inputs();
     run_main_loop();
 

@@ -181,6 +181,7 @@ public:
 	virtual void refresh();
 	virtual byte get_time(int type);
 	virtual void set_time(int type,byte dat);
+	virtual void update_turbo();
 
 	float hue2rgb(float p, float q, float t) {
 		if (t < 0.0f) t += 1.0f;
@@ -373,4 +374,12 @@ private:
 	std::array<word, GRADIENT_STEPS> blended_palette;
 
 	int32_t rtc_offset_seconds = 0;
+
+	unsigned turbo_a_counter = 0;
+	unsigned turbo_b_counter = 0;
+	bool     turbo_a_active  = false;
+	bool     turbo_b_active  = false;
+	static constexpr unsigned turbo_pulse_width = 2;
+	static constexpr unsigned turbo_period      = 4;
+
 };

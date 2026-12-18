@@ -655,30 +655,56 @@ void dmy_renderer::refresh() {
 }
 */
 
+void dmy_renderer::update_turbo()
+{
+    bool x = input_state_cb(which_gb, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_X) != 0;
+    bool y = input_state_cb(which_gb, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_Y) != 0;
+
+    if (x)
+    {
+        turbo_a_active = (turbo_a_counter < turbo_pulse_width);
+        if (++turbo_a_counter >= turbo_period)
+            turbo_a_counter = 0;
+    }
+    else
+    {
+        turbo_a_active  = false;
+        turbo_a_counter = 0;
+    }
+
+    if (y)
+    {
+        turbo_b_active = (turbo_b_counter < turbo_pulse_width);
+        if (++turbo_b_counter >= turbo_period)
+            turbo_b_counter = 0;
+    }
+    else
+    {
+        turbo_b_active  = false;
+        turbo_b_counter = 0;
+    }
+}
 int dmy_renderer::check_pad()
 {
-   int16_t joypad_bits;
-   if (libretro_supports_bitmasks)
-      joypad_bits = input_state_cb(which_gb, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK);
-   else
-   {
-      unsigned i;
-      joypad_bits = 0;
-      for (i = 0; i < (RETRO_DEVICE_ID_JOYPAD_R3 + 1); i++)
-         joypad_bits |= input_state_cb(which_gb, RETRO_DEVICE_JOYPAD, 0, i) ? (1 << i) : 0;
-   }
+    int16_t joypad_bits;
+    if (libretro_supports_bitmasks)
+        joypad_bits = input_state_cb(which_gb, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK);
+    else
+    {
+        joypad_bits = 0;
+        for (unsigned i = 0; i < (RETRO_DEVICE_ID_JOYPAD_R3 + 1); i++)
+            joypad_bits |= input_state_cb(which_gb, RETRO_DEVICE_JOYPAD, 0, i) ? (1 << i) : 0;
+    }
 
-   // update pad state: a,b,select,start,down,up,left,right
-   return
-      ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_A))      ? 1 : 0) << 0 |
-      ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_B))      ? 1 : 0) << 1 |
-      ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_X))      ? 1 : 0) << 1 |
-      ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_SELECT)) ? 1 : 0) << 2 |
-      ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_START))  ? 1 : 0) << 3 |
-      ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_DOWN))   ? 1 : 0) << 4 |
-      ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_UP))     ? 1 : 0) << 5 |
-      ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_LEFT))   ? 1 : 0) << 6 |
-      ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_RIGHT))  ? 1 : 0) << 7;
+    return
+       (((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_A))      || turbo_a_active) ? (1 << 0) : 0) |
+       (((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_B))      || turbo_b_active) ? (1 << 1) : 0) |
+       ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_SELECT)) ? (1 << 2) : 0) |
+       ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_START))  ? (1 << 3) : 0) |
+       ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_DOWN))   ? (1 << 4) : 0) |
+       ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_UP))     ? (1 << 5) : 0) |
+       ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_LEFT))   ? (1 << 6) : 0) |
+       ((joypad_bits & (1 << RETRO_DEVICE_ID_JOYPAD_RIGHT))  ? (1 << 7) : 0);
 }
 
 void dmy_renderer::add_gbc_interlacing_effect(byte* buf, int width, int height, int pitch) {
