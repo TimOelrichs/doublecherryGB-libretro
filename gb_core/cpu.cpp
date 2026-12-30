@@ -324,7 +324,9 @@ byte cpu::io_read(word adr)
 	case 0xFF4D://KEY1システムクロック変更 // KEY1 change system clock
 		return (speed?0x80:(ref_gb->get_cregs()->KEY1&1)?1:0x7E);
 	case 0xFF4F://VBK(内部VRAMバンク切り替え) // VBK (Internal bank switching VRAM)
-		return ref_gb->get_cregs()->VBK;
+		if (ref_gb->get_rom()->get_info()->gb_type < 3) // not mapped on DMG/SGB
+			return 0xFF;
+		return 0xFE|(ref_gb->get_cregs()->VBK&0x01); // bits 1-7 unused, read as 1
 	case 0xFF51://HDMA1(転送元上位) // HDMA (upper source)
 		return dma_src>>8;
 	case 0xFF52://HDMA2(転送元下位) // HDMA (lower source)
@@ -539,8 +541,10 @@ void cpu::io_write(word adr,byte dat)
 		case 0xFF4F://VBK(内部VRAMバンク切り替え) // VBK (VRAM internal bank switching)
 			//if (dma_executing)
 			//	return;
+			if (ref_gb->get_rom()->get_info()->gb_type < 3) // not mapped on DMG/SGB
+				return;
 			vram_bank=vram+0x2000*(dat&0x01);
-			ref_gb->get_cregs()->VBK=dat;//&0x01;
+			ref_gb->get_cregs()->VBK=dat&0x01;
 			return;
 		case 0xFF51://HDMA1(転送元上位) // HDMA1 (upper source)
 			dma_src&=0x00F0;
