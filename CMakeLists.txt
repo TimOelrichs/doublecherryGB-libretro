@@ -39,6 +39,7 @@ set(SOURCES
         ${CORE_DIR}/gb_core/gb.cpp
         ${CORE_DIR}/gb_core/lcd.cpp
         ${CORE_DIR}/gb_core/mbc.cpp
+        ${CORE_DIR}/gb_core/mbc6.cpp
         ${CORE_DIR}/gb_core/rom.cpp
         ${CORE_DIR}/gb_core/Infrared_Transceiver.cpp
         ${CORE_DIR}/gb_core/GBPaletteManager.cpp
@@ -178,3 +179,17 @@ execute_process(
         OUTPUT_STRIP_TRAILING_WHITESPACE
 )
 add_definitions(-DBUILD_VERSION="${GIT_HASH}")
+
+# Tests: cmake -DDCGB_BUILD_TESTS=ON, then ctest
+option(DCGB_BUILD_TESTS "Build native regression tests" OFF)
+if(DCGB_BUILD_TESTS)
+    enable_testing()
+    if(MSVC)
+        set_target_properties(${PROJECT_NAME} PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+    endif()
+    add_executable(mbc6_tests tests/mbc6_tests.cpp)
+    target_compile_definitions(mbc6_tests PRIVATE RETRO_IMPORT_SYMBOLS)
+    target_include_directories(mbc6_tests PRIVATE ${CORE_DIR} ${CORE_DIR}/gb_core)
+    target_link_libraries(mbc6_tests PRIVATE ${PROJECT_NAME})
+    add_test(NAME mbc6 COMMAND mbc6_tests)
+endif()

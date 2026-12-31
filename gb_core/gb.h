@@ -37,6 +37,7 @@
 #include "gb_types.h"
 #include "renderer.h"
 #include "serializer.h"
+#include "mbc6.h"
 #include "GBPaletteManager.hpp"
 
 
@@ -662,6 +663,7 @@ public:
 	byte ext_read(word adr);
 	void ext_write(word adr, byte dat);
 	void reset();
+	void reset_unsaved_flash() { mbc6.reset_unsaved_flash(); }
 
 	void serialize(serializer& s);
 
@@ -747,6 +749,8 @@ private:
 	uint16_t alarm_minutes, alarm_days;
 	uint8_t alarm_enabled;
 
+	Mbc6 mbc6;
+
 	gb* ref_gb;
 };
 
@@ -762,7 +766,10 @@ public:
 	bool get_loaded() { return b_loaded; }
 
 	bool has_battery();
+	bool is_mbc6() const { return info.cart_type==0x20; }
+	int get_rom_size() const { return 0x8000<<info.rom_size; }
 	int get_sram_size(); // byte単位
+	int get_battery_size(); // size of get_sram(): SRAM, plus the flash on MBC6
 
 	void set_first(int page) { first_page=dat+0x4000*page; }
 
@@ -771,7 +778,7 @@ public:
 	void serialize(serializer &s);
 	void log_info(char* info);
 private:
-	rom_info info;
+	rom_info info{};
 
 	byte *dat;
 	byte *sram;
@@ -841,6 +848,7 @@ public:
 private:
 	byte inline io_read(word adr);
 	void inline io_write(word adr,byte dat);
+	void mbc6_vram_dma(word src,int dest,int size);
 	byte op_read() { return read(regs.PC++); }
 	word op_readw() { regs.PC+=2;return readw(regs.PC-2); }
 

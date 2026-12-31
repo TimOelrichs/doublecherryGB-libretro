@@ -620,7 +620,7 @@ size_t retro_get_memory_size(unsigned id)
         switch (id)
         {
         case RETRO_MEMORY_SAVE_RAM:
-            return v_gb[id]->get_rom()->get_sram_size();
+            return v_gb[id]->get_rom()->get_battery_size();
         case RETRO_MEMORY_RTC:
                 if (v_gb[id]->get_rom()->get_info()->cart_type == 0xFE)
                     return sizeof(v_gb[id]->get_mbc()->huc3_baseTime); // Gibt exakt 8 (Byte) zurück
@@ -645,7 +645,7 @@ size_t retro_get_memory_size(unsigned id)
         switch (id)
         {
         case RETRO_MEMORY_GAMEBOY_1_SRAM:
-            return v_gb[0]->get_rom()->get_sram_size();
+            return v_gb[0]->get_rom()->get_battery_size();
         case RETRO_MEMORY_GAMEBOY_1_RTC:
                 if (v_gb[0]->get_rom()->get_info()->cart_type == 0xFE)
                     return sizeof(v_gb[0]->get_mbc()->huc3_baseTime);

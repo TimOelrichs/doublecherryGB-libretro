@@ -168,6 +168,8 @@ byte cpu::read_direct(word adr)
 		return ref_gb->get_rom()->get_rom()[adr];
 	case 2:
 	case 3:
+		if (ref_gb->get_rom()->is_mbc6())
+			return ref_gb->get_mbc()->read(adr);
 		return ref_gb->get_mbc()->get_rom()[adr];
 	case 4:
 			if ((ref_gb->get_regs()->STAT & 0x03) == 0x03) return 0xFF; //VRAM inaccessuvke during mode3
@@ -258,6 +260,15 @@ void cpu::write(word adr,byte dat)
 		break;
 	}
 }
+
+// The other mappers map one contiguous page, which DMA copies with memcpy. MBC6
+// has independent windows and flash modes, so its DMA reads each byte from the bus.
+void cpu::mbc6_vram_dma(word src,int dest,int size)
+{
+	for (int i=0;i<size;i++)
+		vram_bank[(dest+i)&0x1fff]=read_direct((word)(src+i));
+}
+
 byte cpu::io_read(word adr)
 {
 	byte ret;
@@ -485,6 +496,11 @@ void cpu::io_write(word adr,byte dat)
 			ref_gb->get_regs()->LYC=dat;
 			return;
 		case 0xFF46://DMA(DMA転送) // DMA (DMA transfer)
+			if (ref_gb->get_rom()->is_mbc6()&&(dat<0x80||(dat>>5)==5)){
+				for (int i=0;i<0xA0;i++)
+					oam[i]=read_direct(dat*256+i);
+				return;
+			}
 			switch(dat>>5){
 			case 0:
 			case 1:
@@ -614,28 +630,32 @@ void cpu::io_write(word adr,byte dat)
 				dma_rest=0;
 				ref_gb->get_cregs()->HDMA5=0xFF;
 
-				switch(dma_src>>13){
-				case 0:
-				case 1:
-					memcpy(vram_bank+(dma_dest&0x1ff0),ref_gb->get_rom()->get_rom()+(dma_src),16*(dat&0x7F)+16);
-					break;
-				case 2:
-				case 3:
-					memcpy(vram_bank+(dma_dest&0x1ff0),ref_gb->get_mbc()->get_rom()+(dma_src),16*(dat&0x7F)+16);
-					break;
-				case 4:
-					break;
-				case 5:
-					memcpy(vram_bank+(dma_dest&0x1ff0),ref_gb->get_mbc()->get_sram()+(dma_src&0x1FFF),16*(dat&0x7F)+16);
-					break;
-				case 6:
-					if (dma_src&0x1000)
-						memcpy(vram_bank+(dma_dest&0x1ff0),ram_bank+(dma_src&0x0FFF),16*(dat&0x7F)+16);
-					else
-						memcpy(vram_bank+(dma_dest&0x1ff0),ram+(dma_src&0x0FFF),16*(dat&0x7F)+16);
-					break;
-				case 7:
-					break;
+				if (ref_gb->get_rom()->is_mbc6())
+					mbc6_vram_dma(dma_src,dma_dest&0x1ff0,16*(dat&0x7F)+16);
+				else{
+					switch(dma_src>>13){
+					case 0:
+					case 1:
+						memcpy(vram_bank+(dma_dest&0x1ff0),ref_gb->get_rom()->get_rom()+(dma_src),16*(dat&0x7F)+16);
+						break;
+					case 2:
+					case 3:
+						memcpy(vram_bank+(dma_dest&0x1ff0),ref_gb->get_mbc()->get_rom()+(dma_src),16*(dat&0x7F)+16);
+						break;
+					case 4:
+						break;
+					case 5:
+						memcpy(vram_bank+(dma_dest&0x1ff0),ref_gb->get_mbc()->get_sram()+(dma_src&0x1FFF),16*(dat&0x7F)+16);
+						break;
+					case 6:
+						if (dma_src&0x1000)
+							memcpy(vram_bank+(dma_dest&0x1ff0),ram_bank+(dma_src&0x0FFF),16*(dat&0x7F)+16);
+						else
+							memcpy(vram_bank+(dma_dest&0x1ff0),ram+(dma_src&0x0FFF),16*(dat&0x7F)+16);
+						break;
+					case 7:
+						break;
+					}
 				}
 				dma_src+=((dat&0x7F)+1)*16;
 				dma_dest+=((dat&0x7F)+1)*16;
@@ -1172,8 +1192,8 @@ void cpu::serialize(serializer &s)
 {
 	int tmp;
 
-	tmp = ( ram_bank- ram)/0x1000; s_VAR(tmp);  ram_bank =  ram + tmp*0x1000;
-	tmp = (vram_bank-vram)/0x2000; s_VAR(tmp); vram_bank = vram + tmp*0x2000;
+	tmp = ( ram_bank- ram)/0x1000; s_VAR(tmp);  ram_bank =  ram + (tmp&7)*0x1000;
+	tmp = (vram_bank-vram)/0x2000; s_VAR(tmp); vram_bank = vram + (tmp&1)*0x2000;
 
 	s_VAR(regs);
 

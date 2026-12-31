@@ -75,6 +75,10 @@ void mbc::reset()
 		ext_is_ram=false;
 	}
 
+	mbc6.reset();
+	if (ref_gb->get_rom()->is_mbc6())
+		ext_is_ram=false; // SRAM goes through ext_read/ext_write
+
 	huc3_haltTime = huc3_baseTime = 0;
 	huc3_dataTime = huc3_writingTime = 0;
 	huc3_ramValue = huc3_shift = huc3_current_mem_control_reg = huc3_modeflag = huc3_access_adress = 0;
@@ -92,9 +96,11 @@ void mbc::reset()
 
 }
 
+// Only MBC6 is read through here. The other mappers expose get_rom().
 byte mbc::read(word adr)
 {
-	return 0;
+	rom *cart=ref_gb->get_rom();
+	return mbc6.read(adr,cart->get_rom(),cart->get_rom_size(),cart->get_sram());
 }
 
 void mbc::write(word adr,byte dat)
@@ -123,6 +129,9 @@ void mbc::write(word adr,byte dat)
 	case 0x1D:
 	case 0x1E:
 		mbc5_write(adr,dat);
+		break;
+	case 0x20:
+		mbc6.write(adr,dat,ref_gb->get_rom()->get_sram());
 		break;
 	case 0x22:
 		mbc7_write(adr,dat);
@@ -175,6 +184,8 @@ byte mbc::ext_read(word adr)
 	case 0x1D:
 	case 0x1E:
 		return 0;
+	case 0x20:
+		return read(adr);
 	case 0x22: // コロコロカービィ // Korokoro Kirby
 		switch(adr&0xa0f0)
 		{
@@ -237,6 +248,9 @@ void mbc::ext_write(word adr,byte dat)
 	case 0x12:
 	case 0x13:
 		ref_gb->get_renderer()->set_time(mbc3_timer,dat);
+		break;
+	case 0x20:
+		mbc6.write(adr,dat,ref_gb->get_rom()->get_sram());
 		break;
 	case 0xFE: //HuC-3
 //		extern FILE *file;
@@ -1113,6 +1127,11 @@ void mbc::mmm01_write(word adr,byte dat)
 
 void mbc::serialize(serializer &s)
 {
+	if (ref_gb->get_rom()->is_mbc6()){
+		mbc6.serialize(s);
+		return;
+	}
+
 	byte*  rom = ref_gb->get_rom()->get_rom();
 	byte* sram = ref_gb->get_rom()->get_sram();
 
