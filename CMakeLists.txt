@@ -39,6 +39,7 @@ set(SOURCES
         ${CORE_DIR}/gb_core/gb.cpp
         ${CORE_DIR}/gb_core/lcd.cpp
         ${CORE_DIR}/gb_core/mbc.cpp
+        ${CORE_DIR}/gb_core/mbc6.cpp
         ${CORE_DIR}/gb_core/rom.cpp
         ${CORE_DIR}/gb_core/Infrared_Transceiver.cpp
         ${CORE_DIR}/gb_core/GBPaletteManager.cpp
@@ -178,3 +179,4 @@ execute_process(
         OUTPUT_STRIP_TRAILING_WHITESPACE
 )
 add_definitions(-DBUILD_VERSION="${GIT_HASH}")
+

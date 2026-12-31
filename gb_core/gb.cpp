@@ -140,6 +140,7 @@ bool gb::load_rom(byte *buf,int size,byte *ram,int ram_size, bool persistent)
 {
 	if (m_rom->load_rom(buf,size,ram,ram_size, persistent))
    {
+		m_mbc->reset_unsaved_flash();
 		reset();
 		return true;
 	}
@@ -428,18 +429,24 @@ void gb::run_step()
 
                 // HBlank DMA Logik aus deiner run()
                 if (m_cpu->dma_executing) {
-                    if (m_cpu->b_dma_first) {
-                        m_cpu->dma_dest_bank = m_cpu->vram_bank;
-                        if (m_cpu->dma_src < 0x4000) m_cpu->dma_src_bank = m_rom->get_rom();
-                        else if (m_cpu->dma_src < 0x8000) m_cpu->dma_src_bank = m_mbc->get_rom();
-                        else if (m_cpu->dma_src >= 0xA000 && m_cpu->dma_src < 0xC000) m_cpu->dma_src_bank = m_mbc->get_sram() - 0xA000;
-                        else if (m_cpu->dma_src >= 0xC000 && m_cpu->dma_src < 0xD000) m_cpu->dma_src_bank = m_cpu->ram - 0xC000;
-                        else if (m_cpu->dma_src >= 0xD000 && m_cpu->dma_src < 0xE000) m_cpu->dma_src_bank = m_cpu->ram_bank - 0xD000;
-                        else m_cpu->dma_src_bank = NULL;
+                    if (m_rom->is_mbc6()) {
                         m_cpu->b_dma_first = false;
+                        m_cpu->mbc6_vram_dma(m_cpu->dma_src, m_cpu->dma_dest & 0x1ff0, 16);
                     }
+                    else {
+                        if (m_cpu->b_dma_first) {
+                            m_cpu->dma_dest_bank = m_cpu->vram_bank;
+                            if (m_cpu->dma_src < 0x4000) m_cpu->dma_src_bank = m_rom->get_rom();
+                            else if (m_cpu->dma_src < 0x8000) m_cpu->dma_src_bank = m_mbc->get_rom();
+                            else if (m_cpu->dma_src >= 0xA000 && m_cpu->dma_src < 0xC000) m_cpu->dma_src_bank = m_mbc->get_sram() - 0xA000;
+                            else if (m_cpu->dma_src >= 0xC000 && m_cpu->dma_src < 0xD000) m_cpu->dma_src_bank = m_cpu->ram - 0xC000;
+                            else if (m_cpu->dma_src >= 0xD000 && m_cpu->dma_src < 0xE000) m_cpu->dma_src_bank = m_cpu->ram_bank - 0xD000;
+                            else m_cpu->dma_src_bank = NULL;
+                            m_cpu->b_dma_first = false;
+                        }
 
-                    memcpy(m_cpu->dma_dest_bank + (m_cpu->dma_dest & 0x1ff0), m_cpu->dma_src_bank + m_cpu->dma_src, 16);
+                        memcpy(m_cpu->dma_dest_bank + (m_cpu->dma_dest & 0x1ff0), m_cpu->dma_src_bank + m_cpu->dma_src, 16);
+                    }
                     m_cpu->dma_src += 16;
                     m_cpu->dma_src &= 0xfff0;
                     m_cpu->dma_dest += 16;
@@ -511,22 +518,28 @@ void gb::run()
 				m_cpu->exec(169); // state=3
 
 				if (m_cpu->dma_executing){ // HBlank DMA
-					if (m_cpu->b_dma_first){
-						m_cpu->dma_dest_bank=m_cpu->vram_bank;
-						if (m_cpu->dma_src<0x4000)
-							m_cpu->dma_src_bank=m_rom->get_rom();
-						else if (m_cpu->dma_src<0x8000)
-							m_cpu->dma_src_bank=m_mbc->get_rom();
-						else if (m_cpu->dma_src>=0xA000&&m_cpu->dma_src<0xC000)
-							m_cpu->dma_src_bank=m_mbc->get_sram()-0xA000;
-						else if (m_cpu->dma_src>=0xC000&&m_cpu->dma_src<0xD000)
-							m_cpu->dma_src_bank=m_cpu->ram-0xC000;
-						else if (m_cpu->dma_src>=0xD000&&m_cpu->dma_src<0xE000)
-							m_cpu->dma_src_bank=m_cpu->ram_bank-0xD000;
-						else m_cpu->dma_src_bank=NULL;
+					if (m_rom->is_mbc6()){
 						m_cpu->b_dma_first=false;
+						m_cpu->mbc6_vram_dma(m_cpu->dma_src,m_cpu->dma_dest&0x1ff0,16);
 					}
-					memcpy(m_cpu->dma_dest_bank+(m_cpu->dma_dest&0x1ff0),m_cpu->dma_src_bank+m_cpu->dma_src,16);
+					else{
+						if (m_cpu->b_dma_first){
+							m_cpu->dma_dest_bank=m_cpu->vram_bank;
+							if (m_cpu->dma_src<0x4000)
+								m_cpu->dma_src_bank=m_rom->get_rom();
+							else if (m_cpu->dma_src<0x8000)
+								m_cpu->dma_src_bank=m_mbc->get_rom();
+							else if (m_cpu->dma_src>=0xA000&&m_cpu->dma_src<0xC000)
+								m_cpu->dma_src_bank=m_mbc->get_sram()-0xA000;
+							else if (m_cpu->dma_src>=0xC000&&m_cpu->dma_src<0xD000)
+								m_cpu->dma_src_bank=m_cpu->ram-0xC000;
+							else if (m_cpu->dma_src>=0xD000&&m_cpu->dma_src<0xE000)
+								m_cpu->dma_src_bank=m_cpu->ram_bank-0xD000;
+							else m_cpu->dma_src_bank=NULL;
+							m_cpu->b_dma_first=false;
+						}
+						memcpy(m_cpu->dma_dest_bank+(m_cpu->dma_dest&0x1ff0),m_cpu->dma_src_bank+m_cpu->dma_src,16);
+					}
 //					fprintf(m_cpu->file,"%03d : dma exec %04X -> %04X rest %d\n",regs.LY,m_cpu->dma_src,m_cpu->dma_dest,m_cpu->dma_rest);
 
 					m_cpu->dma_src+=16;
